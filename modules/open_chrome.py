@@ -112,8 +112,11 @@ except Exception as e:
     if isinstance(e,TimeoutError): msg = "Couldn't download Chrome-driver. Set auto_manage_driver = False in config!"
     logger.error(msg)
     critical_error_log("In Opening Chrome", e)
-    from pyautogui import alert
-    alert(msg, "Error in opening chrome")
-    try: driver.quit()
-    except NameError: exit()
+    if not run_in_background and bool(getattr(sys.stdout, "isatty", lambda: False)()):
+        from pyautogui import alert
+        alert(msg, "Error in opening chrome")
+    if driver is not None:
+        try: driver.quit()
+        except Exception: pass
+    sys.exit(1)
     

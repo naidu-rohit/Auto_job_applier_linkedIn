@@ -281,7 +281,13 @@ def manual_login_retry(is_logged_in: callable, limit: int = 2) -> None:
     Function to ask and validate manual login
     '''
     count = 0
+    interactive = bool(getattr(sys.stdout, "isatty", lambda: False)())
     while not is_logged_in():
+        if not interactive:
+            raise RuntimeError(
+                "LinkedIn login required, but running non-interactively. "
+                "Sign in manually once in the bot's Chrome profile or verify your credentials."
+            )
         from pyautogui import alert
         print_lg("Seems like you're not logged in!")
         button = "Confirm Login"
@@ -290,7 +296,12 @@ def manual_login_retry(is_logged_in: callable, limit: int = 2) -> None:
             button = "Skip Confirmation"
             message = 'If you\'re seeing this message even after you logged in, Click "{}". Seems like auto login confirmation failed!'.format(button)
         count += 1
-        if alert(message, "Login Required", button) and count > limit: return
+        result = alert(message, "Login Required", button)
+        if result is None:
+            raise RuntimeError(
+                "LinkedIn login required, but login dialog was suppressed in a non-interactive session."
+            )
+        if result and count > limit: return
 
 
 
